@@ -78,11 +78,23 @@ dialog::backdrop{background:rgba(10,12,30,.6)}
 dialog img{display:block;width:100%;height:auto;border-radius:12px;border:2px solid var(--line)}
 dialog .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:center}
 .btn.main{background:var(--blue);border-color:var(--blue);color:#fff}
-.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-size:16px;opacity:0;pointer-events:none;transition:opacity .2s}
+#outer{overflow:hidden}
+#app{transform-origin:0 0}
+#app .wrap{max-width:calc(1240px / var(--z,1))}
+#board{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,620px),1fr));column-gap:28px}
+#zoombar{position:fixed;right:12px;bottom:12px;z-index:5;display:flex;gap:6px;align-items:center;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:16px;padding:6px 8px;box-shadow:0 6px 20px rgba(0,0,0,.18);font-size:15px}
+#zoombar input{width:clamp(90px,18vw,180px);accent-color:var(--blue)}
+#zv{min-width:3.2em;text-align:center}
+.zb{min-width:40px;height:40px;border-radius:10px;border:2px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:18px;cursor:pointer}
+.zb.fit{font-family:"Jua",sans-serif;font-size:15px;padding:0 10px}
+.zb.fit[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+body{padding-bottom:70px}
+.toast{position:fixed;bottom:80px;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-size:16px;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.show{opacity:1}
 </style>
 </head>
 <body>
+<div id="outer"><div id="app">
 <header class="band">
  <div class="wrap">
   <div>
@@ -115,6 +127,8 @@ dialog .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:cen
   <p class="hint">주사위는 가, 나 부분 순서로 4마디나 8마디씩 차례로 굴러가요. 부분 끝은 G로 넘겨 주고 다음 부분은 C, F, Am으로 시작해서 자연스럽게 이어져요. 카드를 누르면 그 마디만, 왼쪽의 다시 뽑기를 누르면 그 부분만 다시 던져요. 스피커를 누르면 그 코드를 미리 들어요. 자물쇠를 누른 마디는 바뀌지 않아요.</p>
  </div>
 </main>
+</div></div>
+<div id="zoombar" role="group" aria-label="화면 크기"><button class="zb" id="zMinus" type="button" aria-label="작게">−</button><input type="range" id="zoom" min="30" max="150" step="5" value="100" aria-label="화면 크기"><button class="zb" id="zPlus" type="button" aria-label="크게">+</button><span id="zv">100%</span><button class="zb fit" id="zFit" type="button">화면 맞춤</button></div>
 
 <section class="band info">
  <div class="wrap">
@@ -161,7 +175,7 @@ const OPEN=[40,45,50,55,59,64];
 const LOCK='<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="9" width="14" height="10" rx="2" fill="currentColor"/><path d="M6 9V6a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>';
 const UNLOCK='<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="9" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 9V6a4 4 0 0 1 7.6-1.6" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
 
-let S={chunk:4,sl:'AABA',bars:16,level:'easy',magic:true,repeat:true,key:'C',tempo:90,loop:true,seq:[],tags:[],locks:[],hist:[]};
+let S={zoom:'fit',chunk:4,sl:'AABA',bars:16,level:'easy',magic:true,repeat:true,key:'C',tempo:90,loop:true,seq:[],tags:[],locks:[],hist:[]};
 const rnd=()=>1+Math.floor(Math.random()*6);
 const face=()=>{let f;do f=rnd();while(S.level==='easy'&&(f===2||f===3));return f};
 
@@ -226,6 +240,7 @@ function draw(spin=false,idx=[]){
  $('map').innerHTML=names.map((c,i)=>`<button type="button" data-hearf="${i+1}" class="${S.level==='easy'&&(i===1||i===2)?'off':''}" aria-label="${c} 코드 들어보기">${die(i+1,'')}<span><b>${c}</b><small>${i+1}${"이가이가가이"[i]} 나오면</small></span></button>`).join('');
  $('maphint').textContent=S.level==='easy'?'쉬움 단계에서는 2나 3이 나오면 다시 던져요. 그래서 머니코드 4개만 나와요.':'6개 코드가 모두 나와요. 2도, 3도 코드는 조금 더 새로운 느낌을 줘요.';
  chips();
+ zoomFit();
 }
 function chips(){
  $('bars').innerHTML=BARS.map(b=>`<button class="chip" type="button" data-bars="${b}" aria-pressed="${S.bars===b}">${b}</button>`).join('');
@@ -321,6 +336,21 @@ $('saveImg').addEventListener('click',async()=>{
  const a=document.createElement('a');a.href=sheetURL;a.download=name;document.body.appendChild(a);a.click();a.remove();
  toast('저장이 안 되면 그림을 길게 눌러 저장해 주세요');
 });
+function setZ(z){const a=$('app'),o=$('outer');a.style.width=(o.clientWidth/z)+'px';a.style.setProperty('--z',z);a.style.transform=z===1?'':`scale(${z})`;o.style.height=(a.offsetHeight*z)+'px';return a.offsetHeight*z}
+function zoomFit(){
+ let z;
+ if(S.zoom==='fit'||!S.zoom){const avail=innerHeight-72;z=1;if(setZ(1)>avail){let lo=.3,hi=1;for(let k=0;k<9;k++){const m=(lo+hi)/2;if(setZ(m)>avail)hi=m;else lo=m}z=lo}}
+ else z=S.zoom;
+ setZ(z);
+ $('zoom').value=Math.round(z*100);$('zv').textContent=Math.round(z*100)+'%';$('zFit').setAttribute('aria-pressed',S.zoom==='fit'||!S.zoom);
+}
+function zoomTo(v){S.zoom=Math.max(.3,Math.min(1.5,v));zoomFit();save()}
+$('zoom').addEventListener('input',e=>zoomTo(e.target.value/100));
+$('zMinus').addEventListener('click',()=>zoomTo((+$('zoom').value-10)/100));
+$('zPlus').addEventListener('click',()=>zoomTo((+$('zoom').value+10)/100));
+$('zFit').addEventListener('click',()=>{S.zoom='fit';zoomFit();save()});
+let rzT;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(zoomFit,120)});
+document.fonts?.ready?.then(zoomFit);
 function restartIfPlaying(){if(playing){stop();play()}}
 
 /* events */
