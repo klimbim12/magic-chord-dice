@@ -94,6 +94,7 @@ dialog .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:cen
  <div class="wrap controls">
   <div class="ctl"><span class="lb">몇 마디로 만들까요?</span><div class="chips" id="bars" role="group" aria-label="마디 수"></div></div>
   <div class="ctl"><span class="lb">코드 개수</span><div class="chips" id="level" role="group" aria-label="코드 개수"></div></div>
+  <div class="ctl"><span class="lb">바뀌는 단위</span><div class="chips" id="chunk" role="group" aria-label="바뀌는 단위"></div></div>
   <div class="ctl"><span class="lb">마법 규칙</span><div class="chips" id="rules" role="group" aria-label="마법 규칙"></div></div>
   <div class="ctl"><label for="key">조 (개러지밴드 곡 설정과 맞추기)</label><select id="key"><option value="C">C 장조 (기본)</option><option value="G">G 장조</option><option value="F">F 장조</option><option value="D">D 장조</option></select></div>
  </div>
@@ -111,7 +112,7 @@ dialog .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:cen
    <span class="sum" id="sum"></span>
   </div>
   <div id="board"></div>
-  <p class="hint">카드를 누르면 그 마디만, 줄 옆의 다시 뽑기를 누르면 그 4마디만 다시 던져요. 스피커를 누르면 그 코드를 미리 들어요. 자물쇠를 누른 마디는 바뀌지 않아요.</p>
+  <p class="hint">주사위는 가, 나 부분 순서로 4마디나 8마디씩 차례로 굴러가요. 부분 끝은 G로 넘겨 주고 다음 부분은 C, F, Am으로 시작해서 자연스럽게 이어져요. 카드를 누르면 그 마디만, 왼쪽의 다시 뽑기를 누르면 그 부분만 다시 던져요. 스피커를 누르면 그 코드를 미리 들어요. 자물쇠를 누른 마디는 바뀌지 않아요.</p>
  </div>
 </main>
 
@@ -148,7 +149,7 @@ const DEG=['1도','2도','3도','4도','5도','6도'];
 const VOICE=[[60,64,67],[62,65,69],[59,64,67],[60,65,69],[59,62,67],[60,64,69]];
 const ROOT=[36,38,40,41,43,45];
 const BARS=[8,12,16,20,24,28,32];
-const PAT={2:'AB',3:'ABA',4:'AABA',5:'AABBA',6:'AABAAB',7:'AABACBA',8:'AABACCBA'};
+const PAT={1:'A',2:'AB',3:'ABA',4:'AABA',5:'AABBA',6:'AABAAB',7:'AABACBA',8:'AABACCBA'};
 const PIPS={1:[[22,22]],2:[[12,12],[32,32]],3:[[12,12],[22,22],[32,32]],4:[[12,12],[32,12],[12,32],[32,32]],5:[[12,12],[32,12],[22,22],[12,32],[32,32]],6:[[12,11],[32,11],[12,22],[32,22],[12,33],[32,33]]};
 const $=i=>document.getElementById(i);
 const die=(f,cls='die')=>`<svg class="${cls}" viewBox="0 0 44 44" aria-hidden="true"><rect x="2" y="2" width="40" height="40" rx="9" fill="var(--c${f})"/>${PIPS[f].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="4.2" fill="#fff"/>`).join('')}</svg>`;
@@ -160,27 +161,44 @@ const OPEN=[40,45,50,55,59,64];
 const LOCK='<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="9" width="14" height="10" rx="2" fill="currentColor"/><path d="M6 9V6a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>';
 const UNLOCK='<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="9" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 9V6a4 4 0 0 1 7.6-1.6" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
 
-let S={bars:16,level:'easy',magic:true,repeat:true,key:'C',tempo:90,loop:true,seq:[],tags:[],locks:[],hist:[]};
+let S={chunk:4,sl:'AABA',bars:16,level:'easy',magic:true,repeat:true,key:'C',tempo:90,loop:true,seq:[],tags:[],locks:[],hist:[]};
 const rnd=()=>1+Math.floor(Math.random()*6);
 const face=()=>{let f;do f=rnd();while(S.level==='easy'&&(f===2||f===3));return f};
 
+const HAN='가나다라마바사아';
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function secs(){const c=S.chunk||4,a=[];for(let s=0;s<S.bars;s+=c)a.push({s,z:Math.min(c,S.bars-s)});return a}
+function pattern(k){return S.repeat?(k===1?'A':PAT[k]):'ABCDEFGH'.slice(0,k)}
+function smooth(p){let f;do f=face();while(p.length>=2&&f===p[p.length-1]&&f===p[p.length-2]);return f}
+function phrase(z,L){
+ const st=!S.magic?face():L==='A'?1:L==='B'?pick([4,6]):pick([6,4,1]);
+ const p=[st];for(let i=1;i<z;i++)p.push(smooth(p));
+ if(S.magic){if(z===8){p[3]=pick([4,5]);p[4]=st;p[5]=p[1];p[7]=5;pre(p,3)}else p[z-1]=5;pre(p,z-1)}
+ return p;
+}
+function pre(p,i){if(p[i]===5&&i>0&&p[i-1]===5)p[i-1]=pick(S.level==='easy'?[4,6]:[2,4,6])}
+function tagAll(seq){
+ const n=S.bars,tags=Array(n).fill(''),ss=secs();
+ ss.forEach((x,k)=>{tags[x.s]=`${HAN['ABCDEFGH'.indexOf(S.sl[k])]} 부분 시작`;if(S.magic&&k<ss.length-1&&seq[x.s+x.z-1]===5)tags[x.s+x.z-1]='다음으로 연결'});
+ if(S.magic){tags[0]='시작은 1';tags[n-2]='마무리 준비';tags[n-1]='마무리는 1'}
+ S.locks.forEach((l,i)=>{if(l)tags[i]='고정'});
+ return tags;
+}
+function finish(seq){const n=S.bars;if(S.magic){seq[0]=1;seq[n-2]=5;seq[n-1]=1;if(n>3&&!S.locks[n-3])pre(seq,n-2)}return seq}
 function gen(){
- const n=S.bars,seq=[],tags=Array(n).fill('');
- if(S.repeat){
-  const pat=PAT[n/4],ph={};
-  for(const L of new Set(pat)){const p=[face(),face(),face(),face()];if(S.magic&&L==='A')p[0]=1;ph[L]=p}
-  [...pat].forEach((L,i)=>{seq.push(...ph[L]);tags[i*4]=L==='A'?'가 부분':L==='B'?'나 부분':'다 부분'});
- }else for(let i=0;i<n;i++)seq.push(face());
- if(S.magic){seq[0]=1;tags[0]='시작은 1';seq[n-2]=5;tags[n-2]='마무리 준비';seq[n-1]=1;tags[n-1]='마무리는 1'}
- return{seq,tags};
+ const ss=secs(),pat=pattern(ss.length),cache={},seq=[];
+ S.sl=pat;
+ ss.forEach((x,k)=>{const key=pat[k]+x.z;if(!S.repeat||!cache[key])cache[key]=phrase(x.z,pat[k]);seq.push(...cache[key])});
+ finish(seq);
+ return{seq,tags:tagAll(seq)};
 }
 function roll(){
- const old={seq:S.seq.slice(),tags:S.tags.slice(),locks:S.locks.slice()};
+ const old={seq:S.seq.slice(),tags:S.tags.slice(),locks:S.locks.slice(),sl:S.sl,chunk:S.chunk};
  const g=gen();
  const keep=S.seq.length===S.bars;
- for(let i=0;i<S.bars;i++)if(keep&&S.locks[i]){g.seq[i]=S.seq[i];g.tags[i]='고정'}
+ for(let i=0;i<S.bars;i++)if(keep&&S.locks[i])g.seq[i]=S.seq[i];
  if(old.seq.length)S.hist=[...S.hist.slice(-19),old];
- S.seq=g.seq;S.tags=g.tags;if(!keep)S.locks=Array(S.bars).fill(false);
+ S.seq=g.seq;if(!keep)S.locks=Array(S.bars).fill(false);S.tags=tagAll(S.seq);
  animate([...Array(S.bars).keys()].filter(i=>!S.locks[i]));
 }
 function animate(idx){
@@ -189,14 +207,15 @@ function animate(idx){
  draw(true,idx);let t=0;
  const tick=setInterval(()=>{t++;idx.forEach(i=>{const c=document.querySelector(`[data-i="${i}"]`);if(!c)return;const f=done(i,t)?S.seq[i]:rnd();c.querySelector('.die').outerHTML=die(f);c.querySelector('.chord').textContent=KEYS[S.key].n[f-1];c.style.borderColor=`var(--c${f})`;if(done(i,t))c.classList.remove('spin')})
   if(idx.every(i=>done(i,t))){clearInterval(tick);draw();save()}},70);
- function done(i,t){return t>6+idx.indexOf(i)*.6}
+ function done(i,t){const ss=secs(),k=ss.findIndex(x=>i>=x.s&&i<x.s+x.z);return t>4+k*(idx.length>8?5:0)+(i-ss[k].s)*.5}
 }
 function draw(spin=false,idx=[]){
  const names=KEYS[S.key].n,n=S.bars;
  if(S.locks.length!==n)S.locks=Array(n).fill(false);
  let h='';
  for(let l=0;l<n/4;l++){
-  h+=`<div class="line"><div class="ln"><b>${l+1}줄</b>${l*4+1}~${l*4+4}마디<button class="again" type="button" data-line="${l}" aria-label="${l+1}줄 다시 뽑기">다시 뽑기</button></div>`;
+  const ss=secs(),k=ss.findIndex(x=>l*4>=x.s&&l*4<x.s+x.z),x=ss[k],nm=HAN['ABCDEFGH'.indexOf((S.sl||'A')[k])]||'가';
+  h+=`<div class="line"><div class="ln"><b>${l+1}줄 · ${nm}</b>${l*4+1}~${l*4+4}마디${x.s===l*4?`<button class="again" type="button" data-sec="${k}" aria-label="${nm} 부분 ${x.z}마디 다시 뽑기">${x.z}마디 다시 뽑기</button>`:'<span style="font-size:14px">위와 이어져요</span>'}</div>`;
   for(let k=0;k<4;k++){const i=l*4+k,f=S.seq[i]||1,lk=S.locks[i];
    h+=`<div class="card${lk?' locked':''}${spin&&idx.includes(i)?' spin':''}" data-i="${i}" role="button" tabindex="0" aria-label="${i+1}마디 ${names[f-1]} 코드, 눌러서 다시 던지기" style="border-color:var(--c${f})"><span class="no">${i+1}</span><button class="lock" type="button" data-lock="${i}" aria-pressed="${lk}" aria-label="${i+1}마디 ${lk?'고정 풀기':'고정하기'}">${lk?LOCK:UNLOCK}</button><button class="hear" type="button" data-hear="${i}" aria-label="${i+1}마디 ${names[f-1]} 코드 듣기">${SPK}</button>${die(f)}<span class="chord">${names[f-1]}</span><span class="tag">${S.tags[i]||DEG[f-1]}</span></div>`}
   h+='</div>'}
@@ -211,20 +230,22 @@ function draw(spin=false,idx=[]){
 function chips(){
  $('bars').innerHTML=BARS.map(b=>`<button class="chip" type="button" data-bars="${b}" aria-pressed="${S.bars===b}">${b}</button>`).join('');
  $('level').innerHTML=[['easy','쉬움 4개'],['all','보통 6개']].map(([v,t])=>`<button class="chip" type="button" data-level="${v}" aria-pressed="${S.level===v}">${t}</button>`).join('');
- $('rules').innerHTML=`<button class="chip" type="button" data-r="magic" aria-pressed="${S.magic}">1로 시작·끝</button><button class="chip" type="button" data-r="repeat" aria-pressed="${S.repeat}">4마디 반복</button>`;
+ $('rules').innerHTML=`<button class="chip" type="button" data-r="magic" aria-pressed="${S.magic}">1로 시작·끝</button><button class="chip" type="button" data-r="repeat" aria-pressed="${S.repeat}">부분 반복</button>`;
+ $('chunk').innerHTML=[4,8].map(c=>`<button class="chip" type="button" data-chunk="${c}" aria-pressed="${(S.chunk||4)===c}">${c}마디씩</button>`).join('');
  $('key').value=S.key;$('tempo').value=S.tempo;$('tv').textContent=S.tempo;
  $('loop').setAttribute('aria-pressed',S.loop);$('loop').classList.toggle('on',S.loop);
 }
 function reroll(i){
- S.hist=[...S.hist.slice(-19),{seq:S.seq.slice(),tags:S.tags.slice(),locks:S.locks.slice()}];
- let f;do f=face();while(f===S.seq[i]);S.seq[i]=f;S.tags[i]='';animate([i]);
+ S.hist=[...S.hist.slice(-19),{seq:S.seq.slice(),tags:S.tags.slice(),locks:S.locks.slice(),sl:S.sl,chunk:S.chunk}];
+ let f;do f=face();while(f===S.seq[i]);S.seq[i]=f;S.tags=tagAll(S.seq);S.tags[i]='';animate([i]);
 }
-function rerollLine(l){
- S.hist=[...S.hist.slice(-19),{seq:S.seq.slice(),tags:S.tags.slice(),locks:S.locks.slice()}];
- const idx=[];
- for(let i=l*4;i<l*4+4;i++){if(S.locks[i])continue;if(S.magic&&(i===0||i>=S.bars-2))continue;S.seq[i]=face();S.tags[i]='';idx.push(i)}
- if(!idx.length){toast('이 줄은 모두 고정되어 있어요');return}
- animate(idx);
+function rerollSec(k){
+ S.hist=[...S.hist.slice(-19),{seq:S.seq.slice(),tags:S.tags.slice(),locks:S.locks.slice(),sl:S.sl,chunk:S.chunk}];
+ const x=secs()[k],p=phrase(x.z,S.sl[k]||'A'),idx=[],old=S.seq.slice();
+ for(let j=0;j<x.z;j++){const i=x.s+j;if(S.locks[i])continue;S.seq[i]=p[j];idx.push(i)}
+ finish(S.seq);
+  if(!idx.length){toast('이 부분은 모두 고정되어 있어요');return}
+ S.tags=tagAll(S.seq);animate(idx);
 }
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),1800)}
 function save(){window.claude?.hot?.snapshot?.(()=>{const{hist,...rest}=S;return rest});try{localStorage.setItem('mcd',JSON.stringify({...S,hist:[]}))}catch(e){}}
@@ -308,8 +329,9 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('[data-bars]'),lv=e.target.closest('[data-level]'),r=e.target.closest('[data-r]'),lk=e.target.closest('[data-lock]'),c=e.target.closest('.card');
  if(b){S.bars=+b.dataset.bars;S.locks=[];roll();restartIfPlaying()}
  else if(lv){S.level=lv.dataset.level;draw();save()}
- else if(r){S[r.dataset.r]=!S[r.dataset.r];draw();save()}
- else if(e.target.closest('[data-line]')){rerollLine(+e.target.closest('[data-line]').dataset.line);restartIfPlaying()}
+ else if(r){S[r.dataset.r]=!S[r.dataset.r];roll();restartIfPlaying()}
+ else if(e.target.closest('[data-sec]')){rerollSec(+e.target.closest('[data-sec]').dataset.sec);restartIfPlaying()}
+ else if(e.target.closest('[data-chunk]')){S.chunk=+e.target.closest('[data-chunk]').dataset.chunk;roll();restartIfPlaying()}
  else if(e.target.closest('[data-hear]')){hear(S.seq[+e.target.closest('[data-hear]').dataset.hear])}
  else if(e.target.closest('[data-hearf]')){hear(+e.target.closest('[data-hearf]').dataset.hearf)}
  else if(lk){const i=+lk.dataset.lock;S.locks[i]=!S.locks[i];draw();save()}
@@ -333,6 +355,7 @@ function start(d){
  let saved=d&&d.seq?d:null;
  if(!saved)try{saved=JSON.parse(localStorage.getItem('mcd')||'null')}catch(e){}
  if(saved&&saved.seq&&saved.seq.length===saved.bars)Object.assign(S,saved,{hist:[]});
+ if(!S.sl||S.sl.length!==secs().length)S.sl=pattern(secs().length);
  if(S.seq.length!==S.bars){const g=gen();S.seq=g.seq;S.tags=g.tags;S.locks=Array(S.bars).fill(false)}
  draw();save();
 }
