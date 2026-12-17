@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>마법 코드 주사위</title>
+<meta name="claude:search" content="초등학생을 위한 랜덤 코드 진행 작곡 도구입니다. 마디 수를 고르고 주사위를 던지면 마디마다 C, Dm, Em, F, G, Am 코드가 정해지고, 소리로 미리 들어본 뒤 개러지밴드에서 같은 코드를 눌러 곡을 만듭니다. 파란 무대 위에 주사위 카드가 4마디씩 줄지어 놓인 모습입니다. 코드 진행 생성기, 작곡 주사위 놀이라고도 부릅니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff8e6,#14182e);--ink:light-dark(#1c1f33,#f3f1ea);--soft:light-dark(#5b5e73,#b9bbd0);--card:light-dark(#ffffff,#1f2442);--line:light-dark(#e8dfc6,#323a63);--blue:#2a45d8;--sun:#ffcf33;
+--c1:#e5483b;--c2:#f08a24;--c3:#e0b400;--c4:#2fa65a;--c5:#2a7fe0;--c6:#8a4fd6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 "Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+h1,h2,.chord,button,.chip{font-family:"Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:400}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--blue);color:#fff}
+header .wrap{display:flex;gap:20px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+h1{font-size:clamp(34px,6vw,52px);line-height:1.05;margin:0}
+header p{margin:6px 0 0;color:#dfe5ff;max-width:60ch}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px 22px;margin-top:22px}
+.ctl label,.ctl .lb{display:block;font-size:15px;color:#dfe5ff;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:44px;min-width:48px;padding:0 12px;border-radius:12px;border:2px solid rgba(255,255,255,.35);background:transparent;color:#fff;font-size:19px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:#1c1f33}
+.chip:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+select{min-height:44px;font:inherit;font-size:16px;border-radius:12px;padding:0 10px;border:2px solid rgba(255,255,255,.35);background:#1f37b8;color:#fff}
+.roll{display:flex;align-items:center;gap:12px;background:var(--sun);color:#1c1f33;border:0;border-radius:20px;padding:14px 26px;font-size:clamp(22px,3vw,28px);cursor:pointer;box-shadow:0 6px 0 #c99a00;transition:transform .08s}
+.roll:active{transform:translateY(4px);box-shadow:0 2px 0 #c99a00}
+.roll svg{width:44px;height:44px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:18px;cursor:pointer}
+.btn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:disabled{opacity:.4;cursor:default}
+.tempo{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--soft)}
+.tempo input{width:120px;accent-color:var(--blue)}
+.sum{margin-left:auto;font-size:15px;color:var(--soft)}
+.line{display:grid;grid-template-columns:5.5em repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px;align-items:stretch}
+.ln{font-family:"Jua",sans-serif;font-size:17px;color:var(--soft);display:flex;flex-direction:column;justify-content:center}
+.ln b{font-weight:400;color:var(--ink);font-size:20px}
+.card{position:relative;border-radius:18px;background:var(--card);border:3px solid var(--line);padding:10px 10px 12px;text-align:center;cursor:pointer;color:var(--ink);font:inherit;min-height:140px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;transition:transform .15s,border-color .15s}
+.card:hover{transform:translateY(-2px)}
+.card .no{position:absolute;top:6px;left:10px;font-size:14px;color:var(--soft)}
+.card .die{width:42px;height:42px}
+.chord{font-size:clamp(30px,5vw,46px);line-height:1}
+.card .tag{font-size:13px;color:var(--soft);min-height:1.2em}
+.card.now{border-color:var(--sun);transform:scale(1.04);box-shadow:0 0 0 4px var(--sun)}
+.lock{position:absolute;top:2px;right:2px;width:40px;height:40px;border:0;background:transparent;cursor:pointer;color:var(--soft);border-radius:10px;display:grid;place-items:center}
+.lock svg{width:20px;height:20px}
+.card.locked{border-style:dashed}
+.card.locked .lock{color:var(--ink)}
+.spin .die{animation:wob .12s linear infinite}
+@keyframes wob{0%{transform:rotate(-14deg)}50%{transform:rotate(14deg)}100%{transform:rotate(-14deg)}}
+@media(prefers-reduced-motion:reduce){.spin .die{animation:none}.card,.roll{transition:none}}
+@media(max-width:640px){.line{grid-template-columns:repeat(4,minmax(0,1fr))}.ln{grid-column:1/-1;flex-direction:row;gap:8px;align-items:baseline}.card{min-height:112px;padding:8px 4px}.card .die{width:30px;height:30px}.sum{margin-left:0;width:100%}}
+.hint{font-size:15px;color:var(--soft);margin:4px 0 0}
+.info{background:var(--card);border-top:3px solid var(--line)}
+.info .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:28px 48px}
+h2{font-size:clamp(26px,3.5vw,34px);line-height:1.1;margin:0 0 14px}
+.map{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.map div{display:flex;align-items:center;gap:10px;border-radius:14px;padding:8px 10px;border:2px solid var(--line)}
+.map svg{width:36px;height:36px;flex:none}
+.map b{font-family:"Jua",sans-serif;font-weight:400;font-size:26px}
+.map small{display:block;font-size:13px;color:var(--soft)}
+.map div.off{opacity:.35}
+ol{margin:0;padding-left:1.3em}ol li{margin-bottom:8px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-size:16px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <div>
+   <h1>마법 코드 주사위</h1>
+   <p>마디 수를 고르고 주사위를 던지면 코드 진행이 완성돼요. 들어 보고 마음에 들면 개러지밴드에서 같은 코드를 눌러 연주해요.</p>
+  </div>
+  <button class="roll" id="roll" type="button"><svg viewBox="0 0 44 44" aria-hidden="true"><rect x="3" y="3" width="38" height="38" rx="9" fill="#fff" stroke="#1c1f33" stroke-width="3"/><circle cx="13" cy="13" r="4" fill="#1c1f33"/><circle cx="22" cy="22" r="4" fill="#1c1f33"/><circle cx="31" cy="31" r="4" fill="#1c1f33"/><circle cx="31" cy="13" r="4" fill="#1c1f33"/><circle cx="13" cy="31" r="4" fill="#1c1f33"/></svg>주사위 던지기</button>
+ </div>
+ <div class="wrap controls">
+  <div class="ctl"><span class="lb">몇 마디로 만들까요?</span><div class="chips" id="bars" role="group" aria-label="마디 수"></div></div>
+  <div class="ctl"><span class="lb">코드 개수</span><div class="chips" id="level" role="group" aria-label="코드 개수"></div></div>
+  <div class="ctl"><span class="lb">마법 규칙</span><div class="chips" id="rules" role="group" aria-label="마법 규칙"></div></div>
+  <div class="ctl"><label for="key">조 (개러지밴드 곡 설정과 맞추기)</label><select id="key"><option value="C">C 장조 (기본)</option><option value="G">G 장조</option><option value="F">F 장조</option><option value="D">D 장조</option></select></div>
+ </div>
+</header>
+
+<main class="band">
+ <div class="wrap">
+  <div class="bar">
+   <button class="btn" id="play" type="button">▶ 들어보기</button>
+   <button class="btn" id="loop" type="button" aria-pressed="true">반복 재생</button>
+   <span class="tempo"><label for="tempo">빠르기</label><input type="range" id="tempo" min="60" max="140" step="5" value="90"><span id="tv">90</span></span>
+   <button class="btn" id="undo" type="button">되돌리기</button>
+   <button class="btn" id="copy" type="button">코드 복사</button>
+   <span class="sum" id="sum"></span>
+  </div>
+  <div id="board"></div>
+  <p class="hint">카드를 누르면 그 마디만 다시 던져요. 자물쇠를 누르면 그 마디는 다음에 던져도 바뀌지 않아요.</p>
+ </div>
+</main>
+
+<section class="band info">
+ <div class="wrap">
+  <div>
+   <h2>주사위 눈과 코드</h2>
+   <div class="map" id="map"></div>
+   <p class="hint" id="maphint"></p>
+  </div>
+  <div>
+   <h2>개러지밴드에서 이렇게 해요</h2>
+   <ol>
+    <li>개러지밴드에서 새 곡을 열고 템포를 위 빠르기와 같게, 조를 위에서 고른 조와 같게 맞춰요.</li>
+    <li>스마트 키보드나 스마트 기타를 고르면 화면에 코드 이름이 적힌 띠가 보여요.</li>
+    <li>녹음 버튼을 누르고, 한 마디에 한 코드씩 카드 순서대로 눌러요. 박자에 맞춰 네 번 눌러도 좋아요.</li>
+    <li>코드 녹음이 끝나면 드럼과 베이스를 더하고, 그 위에 멜로디나 가사를 붙여 우리 반 노래를 완성해요.</li>
+   </ol>
+  </div>
+ </div>
+</section>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const KEYS={C:{n:['C','Dm','Em','F','G','Am'],s:0},G:{n:['G','Am','Bm','C','D','Em'],s:-5},F:{n:['F','Gm','Am','B♭','C','Dm'],s:5},D:{n:['D','Em','F#m','G','A','Bm'],s:2}};
+const DEG=['1도','2도','3도','4도','5도','6도'];
+const VOICE=[[60,64,67],[62,65,69],[59,64,67],[60,65,69],[59,62,67],[60,64,69]];
+const ROOT=[36,38,40,41,43,45];
+const BARS=[8,12,16,20,24,28,32];
+const PAT={2:'AB',3:'ABA',4:'AABA',5:'AABBA',6:'AABAAB',7:'AABACBA',8:'AABACCBA'};
+const PIPS={1:[[22,22]],2:[[12,12],[32,32]],3:[[12,12],[22,22],[32,32]],4:[[12,12],[32,12],[12,32],[32,32]],5:[[12,12],[32,12],[22,22],[12,32],[32,32]],6:[[12,11],[32,11],[12,22],[32,22],[12,33],[32,33]]};
+const $=i=>document.getElementById(i);
+const die=(f,cls='die')=>`<svg class="${cls}" viewBox="0 0 44 44" aria-hidden="true"><rect x="2" y="2" width="40" height="40" rx="9" fill="var(--c${f})"/>${PIPS[f].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="4.2" fill="#fff"/>`).join('')}</svg>`;
+const LOCK='<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="9" width="14" height="10" rx="2" fill="currentColor"/><path d="M6 9V6a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>';
+const UNLOCK='<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="9" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 9V6a4 4 0 0 1 7.6-1.6" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+
+let S={bars:16,level:'easy',magic:true,repeat:true,key:'C',tempo:90,loop:true,seq:[],tags:[],locks:[],hist:[]};
+const rnd=()=>1+Math.floor(Math.random()*6);
+const face=()=>{let f;do f=rnd();while(S.level==='easy'&&(f===2||f===3));return f};
+
+function gen(){
+ const n=S.bars,seq=[],tags=Array(n).fill('');
+ if(S.repeat){
+  const pat=PAT[n/4],ph={};
+  for(const L of new Set(pat)){const p=[face(),face(),face(),face()];if(S.magic&&L==='A')p[0]=1;ph[L]=p}
+  [...pat].forEach((L,i)=>{seq.push(...ph[L]);tags[i*4]=L==='A'?'가 부분':L==='B'?'나 부분':'다 부분'});
+ }else for(let i=0;i<n;i++)seq.push(face());
+ if(S.magic){seq[0]=1;tags[0]='시작은 1';seq[n-2]=5;tags[n-2]='마무리 준비';seq[n-1]=1;tags[n-1]='마무리는 1'}
+ return{seq,tags};
+}
+function roll(){
+ const old={seq:S.seq.slice(),tags:S.tags.slice(),locks:S.locks.slice()};
+ const g=gen();
+ const keep=S.seq.length===S.bars;
+ for(let i=0;i<S.bars;i++)if(keep&&S.locks[i]){g.seq[i]=S.seq[i];g.tags[i]='고정'}
+ if(old.seq.length)S.hist=[...S.hist.slice(-19),old];
+ S.seq=g.seq;S.tags=g.tags;if(!keep)S.locks=Array(S.bars).fill(false);
+ animate([...Array(S.bars).keys()].filter(i=>!S.locks[i]));
+}
+function animate(idx){
+ const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(quiet||!idx.length){draw();save();return}
+ draw(true,idx);let t=0;
+ const tick=setInterval(()=>{t++;idx.forEach(i=>{const c=document.querySelector(`[data-i="${i}"]`);if(!c)return;const f=done(i,t)?S.seq[i]:rnd();c.querySelector('.die').outerHTML=die(f);c.querySelector('.chord').textContent=KEYS[S.key].n[f-1];c.style.borderColor=`var(--c${f})`;if(done(i,t))c.classList.remove('spin')})
+  if(idx.every(i=>done(i,t))){clearInterval(tick);draw();save()}},70);
+ function done(i,t){return t>6+idx.indexOf(i)*.6}
+}
+function draw(spin=false,idx=[]){
+ const names=KEYS[S.key].n,n=S.bars;
+ if(S.locks.length!==n)S.locks=Array(n).fill(false);
+ let h='';
+ for(let l=0;l<n/4;l++){
+  h+=`<div class="line"><div class="ln"><b>${l+1}줄</b>${l*4+1}~${l*4+4}마디</div>`;
+  for(let k=0;k<4;k++){const i=l*4+k,f=S.seq[i]||1,lk=S.locks[i];
+   h+=`<div class="card${lk?' locked':''}${spin&&idx.includes(i)?' spin':''}" data-i="${i}" role="button" tabindex="0" aria-label="${i+1}마디 ${names[f-1]} 코드, 눌러서 다시 던지기" style="border-color:var(--c${f})"><span class="no">${i+1}</span><button class="lock" type="button" data-lock="${i}" aria-pressed="${lk}" aria-label="${i+1}마디 ${lk?'고정 풀기':'고정하기'}">${lk?LOCK:UNLOCK}</button>${die(f)}<span class="chord">${names[f-1]}</span><span class="tag">${S.tags[i]||DEG[f-1]}</span></div>`}
+  h+='</div>'}
+ $('board').innerHTML=h;
+ const used=new Set(S.seq.map(f=>names[f-1]));
+ $('sum').textContent=`${n}마디 · 코드 ${used.size}가지 · 약 ${Math.round(n*4*60/S.tempo)}초`;
+ $('undo').disabled=!S.hist.length;
+ $('map').innerHTML=names.map((c,i)=>`<div class="${S.level==='easy'&&(i===1||i===2)?'off':''}">${die(i+1,'')}<span><b>${c}</b><small>${i+1}이 나오면</small></span></div>`).join('');
+ $('maphint').textContent=S.level==='easy'?'쉬움 단계에서는 2나 3이 나오면 다시 던져요. 그래서 머니코드 4개만 나와요.':'6개 코드가 모두 나와요. 2도, 3도 코드는 조금 더 새로운 느낌을 줘요.';
+ chips();
+}
+function chips(){
+ $('bars').innerHTML=BARS.map(b=>`<button class="chip" type="button" data-bars="${b}" aria-pressed="${S.bars===b}">${b}</button>`).join('');
+ $('level').innerHTML=[['easy','쉬움 4개'],['all','보통 6개']].map(([v,t])=>`<button class="chip" type="button" data-level="${v}" aria-pressed="${S.level===v}">${t}</button>`).join('');
+ $('rules').innerHTML=`<button class="chip" type="button" data-r="magic" aria-pressed="${S.magic}">1로 시작·끝</button><button class="chip" type="button" data-r="repeat" aria-pressed="${S.repeat}">4마디 반복</button>`;
+ $('key').value=S.key;$('tempo').value=S.tempo;$('tv').textContent=S.tempo;
+ $('loop').setAttribute('aria-pressed',S.loop);$('loop').classList.toggle('on',S.loop);
+}
+function reroll(i){
+ S.hist=[...S.hist.slice(-19),{seq:S.seq.slice(),tags:S.tags.slice(),locks:S.locks.slice()}];
+ let f;do f=face();while(f===S.seq[i]);S.seq[i]=f;S.tags[i]='';animate([i]);
+}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),1800)}
+function save(){window.claude?.hot?.snapshot?.(()=>{const{hist,...rest}=S;return rest});try{localStorage.setItem('mcd',JSON.stringify({...S,hist:[]}))}catch(e){}}
+
+/* sound */
+let ctx,master,nodes=[],playing=false,startT=0,raf=0,scheduledUntil=0;
+function note(m,t,d,v,type){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=440*2**((m-69)/12);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v,t+0.015);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g).connect(master);o.start(t);o.stop(t+d+0.05);nodes.push(o)}
+function schedule(from){
+ const beat=60/S.tempo,bar=beat*4,s=KEYS[S.key].s;
+ S.seq.forEach((f,i)=>{for(let b=0;b<4;b++){const t=from+i*bar+b*beat;VOICE[f-1].forEach(m=>note(m+s,t,beat*.95,b?0.09:0.16,'triangle'));if(b%2===0)note(ROOT[f-1]+s,t,beat*1.8,0.22,'sine')}});
+ scheduledUntil=from+S.seq.length*bar;
+}
+function play(){
+ try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume()}catch(e){toast('이 화면에서는 소리를 낼 수 없어요');return}
+ master=ctx.createGain();master.gain.value=0.6;master.connect(ctx.destination);
+ playing=true;startT=ctx.currentTime+0.1;schedule(startT);$('play').textContent='■ 멈추기';$('play').classList.add('on');loopRaf();
+}
+function stop(){playing=false;nodes.forEach(o=>{try{o.stop()}catch(e){}});nodes=[];try{master&&master.disconnect()}catch(e){};cancelAnimationFrame(raf);document.querySelectorAll('.card.now').forEach(c=>c.classList.remove('now'));$('play').textContent='▶ 들어보기';$('play').classList.remove('on')}
+function loopRaf(){
+ if(!playing)return;
+ const bar=240/S.tempo,n=S.seq.length,t=ctx.currentTime;
+ if(t>=scheduledUntil-bar){if(S.loop){nodes=nodes.slice(-60);schedule(scheduledUntil)}else if(t>=scheduledUntil){stop();return}}
+ const cur=Math.floor((t-startT)/bar)%n;
+ document.querySelectorAll('.card').forEach(c=>c.classList.toggle('now',t>=startT&&+c.dataset.i===cur));
+ raf=requestAnimationFrame(loopRaf);
+}
+function restartIfPlaying(){if(playing){stop();play()}}
+
+/* events */
+$('roll').addEventListener('click',()=>{roll();restartIfPlaying()});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-bars]'),lv=e.target.closest('[data-level]'),r=e.target.closest('[data-r]'),lk=e.target.closest('[data-lock]'),c=e.target.closest('.card');
+ if(b){S.bars=+b.dataset.bars;S.locks=[];roll();restartIfPlaying()}
+ else if(lv){S.level=lv.dataset.level;draw();save()}
+ else if(r){S[r.dataset.r]=!S[r.dataset.r];draw();save()}
+ else if(lk){const i=+lk.dataset.lock;S.locks[i]=!S.locks[i];draw();save()}
+ else if(c){reroll(+c.dataset.i);restartIfPlaying()}
+});
+document.addEventListener('keydown',e=>{const c=e.target.closest?.('.card');if(c&&(e.key==='Enter'||e.key===' ')&&e.target===c){e.preventDefault();reroll(+c.dataset.i)}});
+$('key').addEventListener('change',e=>{S.key=e.target.value;draw();save();restartIfPlaying()});
+$('tempo').addEventListener('input',e=>{S.tempo=+e.target.value;$('tv').textContent=S.tempo;draw();save()});
+$('tempo').addEventListener('change',restartIfPlaying);
+$('play').addEventListener('click',()=>playing?stop():play());
+$('loop').addEventListener('click',()=>{S.loop=!S.loop;chips();save()});
+$('undo').addEventListener('click',()=>{const h=S.hist.pop();if(!h)return;S.bars=h.seq.length;Object.assign(S,h);draw();save();restartIfPlaying()});
+$('copy').addEventListener('click',async()=>{
+ const names=KEYS[S.key].n,lines=[];
+ for(let l=0;l<S.bars/4;l++)lines.push(`${l+1}줄: `+S.seq.slice(l*4,l*4+4).map(f=>names[f-1]).join(' | '));
+ const txt=`마법 코드 주사위 · ${S.bars}마디 · ${S.key} 장조 · 빠르기 ${S.tempo}\n`+lines.join('\n');
+ try{await navigator.clipboard.writeText(txt);toast('코드 진행을 복사했어요')}catch(e){toast('복사가 막혀 있어요. 화면을 보고 적어 주세요')}
+});
+
+function start(d){
+ let saved=d&&d.seq?d:null;
+ if(!saved)try{saved=JSON.parse(localStorage.getItem('mcd')||'null')}catch(e){}
+ if(saved&&saved.seq&&saved.seq.length===saved.bars)Object.assign(S,saved,{hist:[]});
+ if(S.seq.length!==S.bars){const g=gen();S.seq=g.seq;S.tags=g.tags;S.locks=Array(S.bars).fill(false)}
+ draw();save();
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
