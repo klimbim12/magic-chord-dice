@@ -204,7 +204,7 @@ function draw(spin=false,idx=[]){
  const used=new Set(S.seq.map(f=>names[f-1]));
  $('sum').textContent=`${n}마디 · 코드 ${used.size}가지 · 약 ${Math.round(n*4*60/S.tempo)}초`;
  $('undo').disabled=!S.hist.length;
- $('map').innerHTML=names.map((c,i)=>`<button type="button" data-hearf="${i+1}" class="${S.level==='easy'&&(i===1||i===2)?'off':''}" aria-label="${c} 코드 들어보기">${die(i+1,'')}<span><b>${c}</b><small>${i+1}이 나오면</small></span></button>`).join('');
+ $('map').innerHTML=names.map((c,i)=>`<button type="button" data-hearf="${i+1}" class="${S.level==='easy'&&(i===1||i===2)?'off':''}" aria-label="${c} 코드 들어보기">${die(i+1,'')}<span><b>${c}</b><small>${i+1}${"이가가가가이"[i]} 나오면</small></span></button>`).join('');
  $('maphint').textContent=S.level==='easy'?'쉬움 단계에서는 2나 3이 나오면 다시 던져요. 그래서 머니코드 4개만 나와요.':'6개 코드가 모두 나와요. 2도, 3도 코드는 조금 더 새로운 느낌을 줘요.';
  chips();
 }
